@@ -37,6 +37,9 @@ $evenements = (new EvenementRepository())->listerPourUtilisateur(Session::getIdU
                     <?php else: ?>
                         <span class="badge badge-dispo">Inscrit(e)</span>
                     <?php endif; ?>
+                    <?php if (!$evenement->estValide()): ?>
+                        <span class="badge badge-peu">En attente de validation</span>
+                    <?php endif; ?>
                     <?php if ($evenement->estAnnule()): ?>
                         <span class="badge badge-annule">Annulé</span>
                     <?php elseif ($evenement->estPasse()): ?>

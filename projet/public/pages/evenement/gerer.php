@@ -77,7 +77,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['modifier'])) {
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['ajouter_organisateur'])) {
     $erreurOrga = $manager->ajouterOrganisateur($_POST['email_organisateur'] ?? '', $id_evenement);
     if ($erreurOrga === '') {
-        Session::flash('Organisateur ajouté.');
+        $valideMaintenant = $manager->trouverParId($id_evenement)?->estValide() ?? true;
+        Session::flash($valideMaintenant && !$evenement->estValide()
+            ? 'Organisateur ajouté. Un médecin organise l\'événement : il est maintenant validé et visible par tous.'
+            : 'Organisateur ajouté.');
         Session::rediriger('gerer.php?id=' . $id_evenement);
     }
     $erreurs[] = $erreurOrga;

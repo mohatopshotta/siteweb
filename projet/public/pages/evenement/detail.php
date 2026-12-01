@@ -14,6 +14,10 @@ if ($evenement === null) {
     pageErreur(404, 'Événement introuvable', "Cet événement n'existe pas ou a été supprimé.");
 }
 
+// Un événement proposé et pas encore validé n'est visible que de ses organisateurs et du gestionnaire
+if (!$evenement->estValide() && Session::getRole() !== 'gestionnaire' && !$manager->estOrganisateur($id_utilisateur, $id_evenement)) {
+    pageErreur(404, 'Événement introuvable', "Cet événement n'existe pas ou n'est pas encore validé.");
+}
 
 $erreur = '';
 
@@ -82,7 +86,14 @@ $estOrga     = $inscription !== null && $inscription->estOrganisateur();
 <header class="fiche-entete<?= $evenement->estAnnule() ? ' fiche-annulee' : '' ?>">
     <p class="carte-type"><?= htmlspecialchars($evenement->getTypeEvenement()) ?></p>
     <h1><?= htmlspecialchars($evenement->getTitre()) ?></h1>
+    <?php $organisateurs = $manager->nomsOrganisateurs($id_evenement); ?>
+    <?php if ($organisateurs): ?>
+        <p class="fiche-detail">Organisé par : <?= htmlspecialchars(implode(', ', $organisateurs)) ?></p>
+    <?php endif; ?>
     <p class="fiche-statut">
+        <?php if (!$evenement->estValide()): ?>
+            <span class="badge badge-peu">&#8987; En attente de validation</span>
+        <?php endif; ?>
         <?php if ($evenement->estAnnule()): ?>
             <span class="badge badge-annule">Annulé</span>
         <?php elseif ($evenement->estPasse()): ?>
@@ -105,6 +116,15 @@ $estOrga     = $inscription !== null && $inscription->estOrganisateur();
 
 <?php if ($evenement->estAnnule()): ?>
     <p class="avis-annule"><strong>Cet événement est annulé.</strong> Les inscriptions sont fermées.</p>
+<?php endif; ?>
+
+<?php if (!$evenement->estValide()): ?>
+    <p class="avis-annule"><strong>Cet événement attend sa validation.</strong>
+        Seuls ses organisateurs et le gestionnaire le voient. Il sera publié dès qu'un médecin l'organise ou que le gestionnaire le valide.
+        <?php if (Session::getRole() === 'gestionnaire'): ?>
+            <a href="a_valider.php">Aller valider</a>
+        <?php endif; ?>
+    </p>
 <?php endif; ?>
 
 <?php if ($message): ?>
@@ -203,7 +223,7 @@ $estOrga     = $inscription !== null && $inscription->estOrganisateur();
         </form>
     </section>
 
-<?php elseif ($peutSInscrire && !$evenement->estComplet() && !$evenement->estPasse() && !$evenement->estAnnule()): ?>
+<?php elseif ($peutSInscrire && $evenement->estValide() && !$evenement->estComplet() && !$evenement->estPasse() && !$evenement->estAnnule()): ?>
     <section class="fiche-action">
         <p><?= $restantes <= 5 ? 'Vite, il ne reste que ' . $restantes . ' place(s) !' : 'Il reste de la place, rejoins-nous !' ?></p>
         <form method="post">

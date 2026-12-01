@@ -1,7 +1,10 @@
 <?php
 require __DIR__ . '/../../includes/config.php';
 
-Session::exigerRole(['medecin', 'partenaire'], '../../');
+Session::exigerRole(['etudiant', 'medecin', 'partenaire'], '../../');
+
+// Un étudiant propose un événement : il reste caché tant qu'un médecin ne l'organise pas ou que le gestionnaire ne l'a pas validé
+$estEtudiant = Session::getRole() === 'etudiant';
 
 $erreurs = [];
 
@@ -11,9 +14,32 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     if (empty($erreurs)) {
         try {
+            $repo = new EvenementRepository();
             $evenement = NewEvenement::depuisFormulaire($_POST);
-            $id_evenement = (new EvenementRepository())->creer($evenement, Session::getIdUtilisateur());
-            Session::flash('Événement créé. Tu en es l\'organisateur.');
+            $id_evenement = $repo->creer($evenement, Session::getIdUtilisateur(), !$estEtudiant);
+
+            // Autres organisateurs : un email par ligne (ou séparés par des virgules)
+            $problemes = [];
+            $emails = array_unique(array_filter(preg_split('/[\s,;]+/', trim($_POST['autres_organisateurs'] ?? ''))));
+            foreach ($emails as $email) {
+                $erreurOrga = $repo->ajouterOrganisateur($email, $id_evenement);
+                if ($erreurOrga !== '' && $erreurOrga !== 'Cette personne organise déjà cet événement.') {
+                    $problemes[] = $email . ' : ' . $erreurOrga;
+                }
+            }
+
+            $cree = $repo->trouverParId($id_evenement);
+            if ($cree !== null && !$cree->estValide()) {
+                $message = 'Événement proposé. Il sera visible par tous après validation par le gestionnaire, ou dès qu\'un médecin l\'organise avec toi.';
+            } elseif ($estEtudiant) {
+                $message = 'Événement créé et validé : un médecin l\'organise avec toi.';
+            } else {
+                $message = 'Événement créé. Tu en es l\'organisateur.';
+            }
+            if ($problemes) {
+                $message .= ' Organisateur(s) non ajouté(s) : ' . implode(' ; ', $problemes) . '.';
+            }
+            Session::flash($message);
             Session::rediriger('detail.php?id=' . $id_evenement);
         } catch (PDOException $e) {
             error_log('Création événement : ' . $e->getMessage());
@@ -34,7 +60,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 <?php $racine = '../../'; require __DIR__ . '/../../includes/header.php'; ?>
 
-<h1>Créer un événement</h1>
+<h1><?= $estEtudiant ? 'Proposer un événement' : 'Créer un événement' ?></h1>
 
 <?php if (!empty($erreurs)): ?>
     <ul class="erreurs">
@@ -77,7 +103,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <input type="number" id="nombre_places" name="nombre_places" min="1"
            value="<?= htmlspecialchars($_POST['nombre_places'] ?? '') ?>" required>
 
-    <button type="submit">Créer l'événement</button>
+    <label for="autres_organisateurs">Autres organisateurs (facultatif)</label>
+    <textarea id="autres_organisateurs" name="autres_organisateurs" rows="3"
+              placeholder="Un email par ligne : médecins ou partenaires validés"><?= htmlspecialchars($_POST['autres_organisateurs'] ?? '') ?></textarea>
+    <?php if ($estEtudiant): ?>
+        <p class="fiche-detail">Un événement proposé par un étudiant est validé automatiquement dès qu'un <strong>médecin</strong> en est organisateur. Sinon, il attend la validation du gestionnaire.</p>
+    <?php endif; ?>
+
+    <button type="submit"><?= $estEtudiant ? 'Proposer l\'événement' : 'Créer l\'événement' ?></button>
 
 </form>
 <?php require __DIR__ . '/' . $racine . 'includes/footer.php'; ?>

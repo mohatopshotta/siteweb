@@ -7,7 +7,7 @@ Session::exigerConnexion('../../');
 $repo = new EvenementRepository();
 $evenement = $repo->trouverParId((int)($_GET['id'] ?? 0));
 
-if ($evenement === null || $evenement->getDateEvenement() === null || $evenement->estAnnule()) {
+if ($evenement === null || !$evenement->estValide() || $evenement->getDateEvenement() === null || $evenement->estAnnule()) {
     pageErreur(404, 'Calendrier indisponible', "Cet événement est introuvable, n'a pas de date ou est annulé : impossible de l'ajouter à ton agenda.");
 }
 

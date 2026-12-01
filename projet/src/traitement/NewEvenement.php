@@ -15,6 +15,7 @@ class NewEvenement extends NewTraitement
     private int $nombrePlaces = 0;
     private int $placesPrises = 0;
     private bool $annule = false;
+    private bool $valide = true;   // false = proposé par un étudiant, pas encore validé
 
 
     public function getPlacesRestantes(): int
@@ -71,6 +72,7 @@ class NewEvenement extends NewTraitement
     public function getElementsRequis(): ?string { return $this->elementsRequis; }
     public function estOrganisateur(): bool { return $this->estOrganisateur; }
     public function estAnnule(): bool { return $this->annule; }
+    public function estValide(): bool { return $this->valide; }
     public function getNombrePlaces(): int { return $this->nombrePlaces; }
     public function getPlacesPrises(): int { return $this->placesPrises; }
 
@@ -92,6 +94,7 @@ class NewEvenement extends NewTraitement
     public function setNombrePlaces(int $nombre): void { $this->nombrePlaces = $nombre; }
     public function setPlacesPrises(int $nombre): void { $this->placesPrises = $nombre; }
     public function setAnnule($valeur): void { $this->annule = (bool)(int)$valeur; }
+    public function setValide($valeur): void { $this->valide = (bool)(int)$valeur; }
 
     public static function validerFormulaire(array $post, bool $creation = false): array
     {

@@ -15,7 +15,7 @@ class EvenementRepository extends Repository
         return $this->rechercher(null, null, false, $limite, 'date', false);
     }
 
-    public function rechercher(?string $mot = null, ?string $type = null, bool $inclurePasses = false, ?int $limite = null, string $tri = 'date', bool $inclureAnnules = true): array
+    public function rechercher(?string $mot = null, ?string $type = null, bool $inclurePasses = false, ?int $limite = null, string $tri = 'date', bool $inclureAnnules = true, bool $inclureNonValides = false): array
     {
         // Liste blanche : on ne met jamais $tri directement dans le SQL
         $ordres = [
@@ -41,6 +41,9 @@ class EvenementRepository extends Repository
         }
         if (!$inclureAnnules) {
             $conditions[] = 'e.annule = 0';
+        }
+        if (!$inclureNonValides) {
+            $conditions[] = 'e.valide = 1';   // les événements proposés par des étudiants restent cachés tant qu'ils ne sont pas validés
         }
 
         $sql = self::SELECT_AVEC_PLACES
@@ -93,13 +96,13 @@ class EvenementRepository extends Repository
         return $ligne ? new NewEvenement($ligne) : null;
     }
 
-    public function creer(NewEvenement $evenement, int $idOrganisateur): int
+    public function creer(NewEvenement $evenement, int $idOrganisateur, bool $valide = true): int
     {
         $this->pdo->beginTransaction();
         try {
             $req = $this->pdo->prepare(
-                'INSERT INTO evenement (type_evenement, titre, description, lieu, date_evenement, date_fin, elements_requis, nombre_places)
-                 VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
+                'INSERT INTO evenement (type_evenement, titre, description, lieu, date_evenement, date_fin, elements_requis, nombre_places, valide)
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)'
             );
             $req->execute([
                 $evenement->getTypeEvenement(),
@@ -110,6 +113,7 @@ class EvenementRepository extends Repository
                 $evenement->getDateFin(),
                 $evenement->getElementsRequis(),
                 $evenement->getNombrePlaces(),
+                $valide ? 1 : 0,
             ]);
             $id = (int)$this->pdo->lastInsertId();
 
@@ -146,6 +150,32 @@ class EvenementRepository extends Repository
         ]);
     }
 
+    /** Valide un événement proposé par un étudiant (il devient visible pour tout le monde). */
+    public function definirValide(int $idEvenement, bool $valide): void
+    {
+        $req = $this->pdo->prepare('UPDATE evenement SET valide = ? WHERE id_evenement = ?');
+        $req->execute([$valide ? 1 : 0, $idEvenement]);
+    }
+
+    /** Événements proposés qui attendent encore une validation (les plus anciens d'abord). */
+    public function listerAValider(): array
+    {
+        $req = $this->pdo->query(self::SELECT_AVEC_PLACES . ' WHERE e.valide = 0 GROUP BY e.id_evenement ORDER BY e.id_evenement');
+        return $this->hydraterListe($req->fetchAll(), NewEvenement::class);
+    }
+
+    /** Nom des organisateurs d'un événement, pour l'affichage. */
+    public function nomsOrganisateurs(int $idEvenement): array
+    {
+        $req = $this->pdo->prepare(
+            'SELECT u.prenom, u.nom FROM inscription_evenement ie
+             JOIN utilisateur u ON u.id_utilisateur = ie.id_utilisateur
+             WHERE ie.id_evenement = ? AND ie.organiser = 1 ORDER BY u.nom'
+        );
+        $req->execute([$idEvenement]);
+        return array_map(fn($l) => trim($l['prenom'] . ' ' . $l['nom']), $req->fetchAll());
+    }
+
     /** Annule (ou rétablit) un événement sans le supprimer : les inscrits le voient marqué « Annulé ». */
     public function definirAnnule(int $idEvenement, bool $annule): void
     {
@@ -174,6 +204,9 @@ class EvenementRepository extends Repository
         }
         if ($evenement->estAnnule()) {
             return 'Cet événement est annulé.';
+        }
+        if (!$evenement->estValide()) {
+            return 'Cet événement n\'est pas encore validé.';
         }
         if ($evenement->estComplet()) {
             return 'Cet événement est complet.';
@@ -208,6 +241,11 @@ class EvenementRepository extends Repository
             $req = $this->pdo->prepare('INSERT INTO inscription_evenement (id_utilisateur, id_evenement, organiser) VALUES (?, ?, 1)');
         }
         $req->execute([$id, $idEvenement]);
+
+        // Un médecin parmi les organisateurs valide l'événement automatiquement
+        if ($utilisateur->getRole() === 'medecin') {
+            $this->definirValide($idEvenement, true);
+        }
         return '';
     }
 

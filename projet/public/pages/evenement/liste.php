@@ -23,6 +23,7 @@ $evenements   = array_slice($evenements, ($page - 1) * PAR_PAGE, PAR_PAGE);
 // Garde les filtres dans les liens de pagination
 $filtresUrl = array_filter(['q' => $mot, 'type' => $type, 'tri' => $tri === 'date' ? '' : $tri, 'passes' => $inclurePasses ? '1' : '']);
 $types      = $repo->listerTypes();
+$nbAValider = Session::getRole() === 'gestionnaire' ? count($repo->listerAValider()) : 0;
 $message    = Session::consommerFlash();
 ?>
 <!DOCTYPE html>
@@ -47,8 +48,11 @@ $message    = Session::consommerFlash();
     <?php if (Session::aLeRole(['etudiant', 'medecin', 'partenaire'])): ?>
         <a href="mes_evenements.php">Mes événements</a>
     <?php endif; ?>
-    <?php if (Session::aLeRole(['medecin', 'partenaire'])): ?>
-        <?= Session::aLeRole(['etudiant', 'medecin', 'partenaire']) ? '|' : '' ?> <a href="creer.php">+ Créer un événement</a>
+    <?php if (Session::aLeRole(['etudiant', 'medecin', 'partenaire'])): ?>
+        | <a href="creer.php"><?= Session::getRole() === 'etudiant' ? '+ Proposer un événement' : '+ Créer un événement' ?></a>
+    <?php endif; ?>
+    <?php if (Session::getRole() === 'gestionnaire'): ?>
+        <a href="a_valider.php">Événements à valider<?= $nbAValider > 0 ? ' (' . $nbAValider . ')' : '' ?></a>
     <?php endif; ?>
 </p>
 
