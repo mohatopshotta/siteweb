@@ -22,17 +22,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $erreur = NewOffre::validerFormulaire($_POST);
 
     if ($erreur === '') {
-        $salaire = trim($_POST['salaire'] ?? '');
-
-        $offre = new NewOffre([
-            'id_auteur'     => Session::getIdUtilisateur(),
-            'id_entreprise' => $id_entreprise,
-            'titre'         => trim($_POST['titre']),
-            'description'   => trim($_POST['description']),
-            'missions'      => trim($_POST['missions']),
-            'salaire'       => $salaire !== '' ? (float)$salaire : null,
-            'type_offre'    => $_POST['type_offre'],
-        ]);
+        $offre = NewOffre::depuisFormulaire($_POST, Session::getIdUtilisateur(), $id_entreprise);
         $id_offre = (new OffreRepository())->creer($offre);
 
         Session::rediriger('gerer.php?id=' . $id_offre);

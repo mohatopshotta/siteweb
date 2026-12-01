@@ -16,11 +16,7 @@ if ($offre === null) {
     die("Offre introuvable.");
 }
 
-$candidature = new NewCandidature([
-    'id_utilisateur' => Session::getIdUtilisateur(),
-    'id_offre'       => $id_offre,
-    'motivation'     => trim($_POST['motivation'] ?? ''),
-]);
+$candidature = NewCandidature::depuisFormulaire($_POST, Session::getIdUtilisateur());
 
 // CV joint (facultatif, étudiants seulement) : il remplace celui du profil
 $nouveau_cv = null;
