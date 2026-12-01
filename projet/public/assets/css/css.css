@@ -686,10 +686,77 @@ body > footer a { color: var(--encre-douce); }
     form:has(label) { padding: 1.1rem; }
     .entete { padding: 1.5rem 1.25rem; }
 
-    /* Les tableaux défilent horizontalement au lieu de déborder */
+    /* Les tableaux défilent horizontalement au lieu de déborder
+       (secours si le JavaScript est désactivé : sinon, voir « tableaux en cartes » plus bas) */
     table { display: block; overflow-x: auto; white-space: nowrap; }
     td { white-space: normal; min-width: 9rem; }
+
+    /* ---------- Menu hamburger (assets/js/mobile.js) ---------- */
+    .menu::before { flex-basis: auto; margin-bottom: 0; }
+    .menu .menu-bouton { display: inline-flex; }
+    /* Menu replié : on cache les liens tant que le bouton n'est pas ouvert */
+    .menu.menu-replie-possible:not(.menu-ouvert) > a { display: none; }
+    /* Menu ouvert : un lien par ligne, sur toute la largeur */
+    .menu.menu-ouvert { gap: 0.15rem; }
+    .menu.menu-ouvert > a { flex-basis: 100%; padding: 0.7rem 0.75rem; }
+    .menu.menu-ouvert > a:first-of-type { margin-top: 0.5rem; }
+
+    /* ---------- Tableaux en cartes (assets/js/mobile.js ajoute data-label) ---------- */
+    table.tableau-cartes {
+        display: block;
+        overflow: visible;
+        white-space: normal;
+        background: none;
+        border: none;
+    }
+    table.tableau-cartes thead,
+    table.tableau-cartes tbody,
+    table.tableau-cartes tr,
+    table.tableau-cartes td { display: block; }
+    table.tableau-cartes .ligne-titres { display: none; }
+
+    /* Une ligne = une carte */
+    table.tableau-cartes tr {
+        margin-bottom: 0.9rem;
+        padding: 0.4rem 0;
+        background: var(--blanc);
+        border: 1px solid var(--ligne);
+        border-radius: var(--rayon-l);
+    }
+    /* Une cellule = « Titre de la colonne : valeur » */
+    table.tableau-cartes td {
+        min-width: 0;
+        padding: 0.45rem 0.9rem;
+        border-bottom: none;
+        overflow-wrap: anywhere;
+    }
+    table.tableau-cartes td[data-label]::before {
+        content: attr(data-label);
+        display: block;
+        margin-bottom: 0.1rem;
+        font-size: 0.8rem;
+        font-weight: 700;
+        letter-spacing: 0.03em;
+        text-transform: uppercase;
+        color: var(--vert);
+    }
 }
+
+/* Bouton du menu hamburger : caché sur ordinateur */
+.menu-bouton {
+    display: none;
+    align-items: center;
+    padding: 0.45rem 0.9rem;
+    background: transparent;
+    color: var(--blanc);
+    font: inherit;
+    font-weight: 700;
+    border: 2px solid rgba(255, 255, 255, 0.6);
+    border-radius: var(--rayon);
+    cursor: pointer;
+}
+.menu-bouton:hover { background: rgba(255, 255, 255, 0.12); }
+.menu-bouton:focus-visible { outline: 3px solid var(--blanc); outline-offset: 2px; }
 
 @media (prefers-reduced-motion: reduce) {
     * { scroll-behavior: auto !important; transition: none !important; }
@@ -782,4 +849,13 @@ body > footer a { color: var(--encre-douce); }
 .menu a[aria-current="page"] {
     background: rgba(255, 255, 255, 0.2);
     box-shadow: inset 0 -3px 0 var(--blanc);
+}}
+/* ---------- Événements : plusieurs organisateurs ---------- */
+.case-role { color: var(--encre-douce); font-size: 0.9em; }
+
+/* Gestion : liste des organisateurs avec le bouton Retirer */
+.liste-organisateurs { list-style: none; padding: 0; display: grid; gap: 0.5rem; }
+.liste-organisateurs li {
+    display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+    padding: 0.6rem 0.9rem; background: var(--blanc); border: 1px solid var(--ligne); border-radius: var(--rayon);
 }

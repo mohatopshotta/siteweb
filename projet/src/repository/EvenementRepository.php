@@ -249,6 +249,78 @@ class EvenementRepository extends Repository
         return '';
     }
 
+    /**
+     * Organisateurs d'un événement avec leur rôle (page « Gérer »).
+     * @return array<int, array{id_utilisateur:int, nom:string, prenom:string, role:string}>
+     */
+    public function listerOrganisateurs(int $idEvenement): array
+    {
+        $req = $this->pdo->prepare(
+            "SELECT u.id_utilisateur, u.nom, u.prenom,
+                    CASE WHEN m.id_utilisateur IS NOT NULL THEN 'Médecin'
+                         WHEN p.id_utilisateur IS NOT NULL THEN 'Partenaire'
+                         ELSE 'Étudiant' END AS role
+             FROM inscription_evenement ie
+             JOIN utilisateur u ON u.id_utilisateur = ie.id_utilisateur
+             LEFT JOIN medecin m ON m.id_utilisateur = u.id_utilisateur
+             LEFT JOIN partenaire p ON p.id_utilisateur = u.id_utilisateur
+             WHERE ie.id_evenement = ? AND ie.organiser = 1
+             ORDER BY u.nom, u.prenom"
+        );
+        $req->execute([$idEvenement]);
+        return array_map(fn($o) => ['id_utilisateur' => (int)$o['id_utilisateur']] + $o, $req->fetchAll(PDO::FETCH_ASSOC));
+    }
+
+    /**
+     * Médecins et partenaires validés qui n'organisent pas encore cet événement (liste déroulante de « Gérer »).
+     */
+    public function listerOrganisateursPossibles(int $idEvenement): array
+    {
+        $req = $this->pdo->prepare(
+            "SELECT u.id_utilisateur, u.nom, u.prenom,
+                    IF(m.id_utilisateur IS NOT NULL, 'Médecin', 'Partenaire') AS role
+             FROM utilisateur u
+             LEFT JOIN medecin m ON m.id_utilisateur = u.id_utilisateur
+             LEFT JOIN partenaire p ON p.id_utilisateur = u.id_utilisateur
+             WHERE u.valide = 1
+               AND (m.id_utilisateur IS NOT NULL OR p.id_utilisateur IS NOT NULL)
+               AND u.id_utilisateur NOT IN (
+                   SELECT id_utilisateur FROM inscription_evenement WHERE id_evenement = ? AND organiser = 1
+               )
+             ORDER BY u.nom, u.prenom"
+        );
+        $req->execute([$idEvenement]);
+        return array_map(fn($o) => ['id_utilisateur' => (int)$o['id_utilisateur']] + $o, $req->fetchAll(PDO::FETCH_ASSOC));
+    }
+
+    /**
+     * Ajoute un organisateur choisi dans la liste déroulante.
+     * Passe par ajouterOrganisateur() : mêmes règles (et validation automatique si c'est un médecin).
+     */
+    public function ajouterOrganisateurParId(int $idUtilisateur, int $idEvenement): string
+    {
+        $utilisateur = (new UtilisateurRepository())->trouverParId($idUtilisateur);
+        if ($utilisateur === null) {
+            return 'Choisis un médecin ou un partenaire dans la liste.';
+        }
+        return $this->ajouterOrganisateur($utilisateur->getEmail(), $idEvenement);
+    }
+
+    /**
+     * Retire un organisateur. Un événement garde toujours au moins un organisateur.
+     */
+    public function retirerOrganisateur(int $idUtilisateur, int $idEvenement): string
+    {
+        if (count($this->listerOrganisateurs($idEvenement)) <= 1) {
+            return 'Un événement doit garder au moins un organisateur.';
+        }
+        $req = $this->pdo->prepare(
+            'DELETE FROM inscription_evenement WHERE id_utilisateur = ? AND id_evenement = ? AND organiser = 1'
+        );
+        $req->execute([$idUtilisateur, $idEvenement]);
+        return $req->rowCount() > 0 ? '' : "Cette personne n'organise pas cet événement.";
+    }
+
     public function retirerParticipant(int $idUtilisateur, int $idEvenement): void
     {
         $req = $this->pdo->prepare(
