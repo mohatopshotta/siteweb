@@ -1,6 +1,7 @@
 <?php
 // Modifier sa discussion ou sa réponse (réservé à l'auteur)
 require_once __DIR__ . '/../../includes/config.php';
+require_once __DIR__ . '/../../includes/page_erreur.php';
 
 Session::exigerConnexion('../../');
 
@@ -21,12 +22,10 @@ if ($type === 'post') {
 }
 
 if ($message === null) {
-    http_response_code(404);
-    die('Message introuvable.');
+    pageErreur(404, 'Message introuvable', "Ce message n'existe pas ou a été supprimé.", 'liste.php', 'Retour au forum');
 }
 if (!$message->peutModifier($id_utilisateur)) {
-    http_response_code(403);
-    die('Vous ne pouvez modifier que vos propres messages.');
+    pageErreur(403, 'Accès refusé', 'Tu ne peux modifier que tes propres messages.', 'post.php?id=' . $id_post, 'Retour à la discussion');
 }
 
 $titre = $type === 'post' ? $message->getTitre() : '';

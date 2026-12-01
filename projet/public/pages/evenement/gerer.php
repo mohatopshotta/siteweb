@@ -75,12 +75,25 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['modifier'])) {
 }
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['ajouter_organisateur'])) {
-    $erreurOrga = $manager->ajouterOrganisateur($_POST['email_organisateur'] ?? '', $id_evenement);
+    $erreurOrga = $manager->ajouterOrganisateurParId((int)($_POST['id_organisateur'] ?? 0), $id_evenement);
     if ($erreurOrga === '') {
         $valideMaintenant = $manager->trouverParId($id_evenement)?->estValide() ?? true;
         Session::flash($valideMaintenant && !$evenement->estValide()
             ? 'Organisateur ajouté. Un médecin organise l\'événement : il est maintenant validé et visible par tous.'
             : 'Organisateur ajouté.');
+        Session::rediriger('gerer.php?id=' . $id_evenement);
+    }
+    $erreurs[] = $erreurOrga;
+}
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['retirer_organisateur'])) {
+    $idRetire = (int)($_POST['id_organisateur'] ?? 0);
+    // On ne se retire pas soi-même : on perdrait l'accès à cette page
+    $erreurOrga = $idRetire === $id_utilisateur
+        ? 'Tu ne peux pas te retirer toi-même.'
+        : $manager->retirerOrganisateur($idRetire, $id_evenement);
+    if ($erreurOrga === '') {
+        Session::flash('Organisateur retiré.');
         Session::rediriger('gerer.php?id=' . $id_evenement);
     }
     $erreurs[] = $erreurOrga;
@@ -114,12 +127,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['retirer_id'])) {
 }
 
 $inscrits = $manager->listerInscrits($id_evenement);
+$organisateurs = $manager->listerOrganisateurs($id_evenement);
+$organisateursPossibles = $manager->listerOrganisateursPossibles($id_evenement);
 $message  = Session::consommerFlash();
 ?>
 <!DOCTYPE html>
 <html lang="fr">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Gérer — <?= htmlspecialchars($evenement->getTitre()) ?></title>
     <link rel="stylesheet" href="../../assets/css/css.css">
 </head>
@@ -217,14 +233,44 @@ $message  = Session::consommerFlash();
     </tbody>
 </table>
 
-<h2>Ajouter un organisateur</h2>
-<p>Un médecin ou un partenaire peut organiser cet événement avec toi.</p>
-<form method="post" action="gerer.php?id=<?= $id_evenement ?>">
-    <?= Session::champCsrf() ?>
-    <label for="email_organisateur">Email de l'organisateur</label>
-    <input type="email" id="email_organisateur" name="email_organisateur" required>
-    <button type="submit" name="ajouter_organisateur">Ajouter</button>
-</form>
+<h2>Organisateurs (<?= count($organisateurs) ?>)</h2>
+<p>Tous les organisateurs peuvent modifier l'événement et gérer les inscrits.</p>
+
+<ul class="liste-organisateurs">
+    <?php foreach ($organisateurs as $o): ?>
+        <li>
+            <span>
+                <?= htmlspecialchars($o['prenom'] . ' ' . $o['nom']) ?>
+                <span class="case-role">(<?= htmlspecialchars($o['role']) ?>)</span>
+                <?= $o['id_utilisateur'] === $id_utilisateur ? '<strong>— toi</strong>' : '' ?>
+            </span>
+            <?php if ($o['id_utilisateur'] !== $id_utilisateur && count($organisateurs) > 1): ?>
+                <form method="post" action="gerer.php?id=<?= $id_evenement ?>" class="form-inline">
+                    <?= Session::champCsrf() ?>
+                    <input type="hidden" name="id_organisateur" value="<?= $o['id_utilisateur'] ?>">
+                    <button type="submit" name="retirer_organisateur" class="btn-refuser"
+                            onclick="return confirm('Retirer cet organisateur ?');">Retirer</button>
+                </form>
+            <?php endif; ?>
+        </li>
+    <?php endforeach; ?>
+</ul>
+
+<?php if (!empty($organisateursPossibles)): ?>
+    <form method="post" action="gerer.php?id=<?= $id_evenement ?>">
+        <?= Session::champCsrf() ?>
+        <label for="id_organisateur">Ajouter un organisateur (médecin ou partenaire)</label>
+        <select id="id_organisateur" name="id_organisateur" required>
+            <option value="">— Choisir —</option>
+            <?php foreach ($organisateursPossibles as $o): ?>
+                <option value="<?= $o['id_utilisateur'] ?>">
+                    <?= htmlspecialchars($o['nom'] . ' ' . $o['prenom'] . ' (' . $o['role'] . ')') ?>
+                </option>
+            <?php endforeach; ?>
+        </select>
+        <button type="submit" name="ajouter_organisateur">Ajouter</button>
+    </form>
+<?php endif; ?>
 
 <h2><?= $evenement->estAnnule() ? 'Rétablir l\'événement' : 'Annuler l\'événement' ?></h2>
 <?php if ($evenement->estAnnule()): ?>

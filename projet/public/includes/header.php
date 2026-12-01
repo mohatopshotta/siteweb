@@ -12,6 +12,9 @@ $courant = function (string $chemin) use ($pageActuelle): string {
 ?>
 <a class="lien-evitement" href="#contenu-principal">Aller au contenu</a>
 <nav class="menu" aria-label="Menu principal">
+    <!-- Bouton visible seulement sur téléphone (voir assets/js/mobile.js) -->
+    <button type="button" class="menu-bouton" aria-expanded="false">☰ Menu</button>
+
     <a href="<?= $racine ?>accueil/accueil.php"<?= $courant('accueil/accueil.php') ?>>Accueil</a>
 
     <!-- Visibles par tout le monde. Un visiteur non connecté est renvoyé vers la connexion,
@@ -45,3 +48,4 @@ $courant = function (string $chemin) use ($pageActuelle): string {
     <?php endif; ?>
 </nav>
 <span id="contenu-principal" class="ancre-contenu" tabindex="-1"></span>
+<script src="<?= $racine ?>assets/js/mobile.js" defer></script>

@@ -104,6 +104,7 @@ CREATE TABLE IF NOT EXISTS `evenement` (
     `elements_requis` text COLLATE utf8mb4_unicode_ci,
     `nombre_places` int UNSIGNED NOT NULL,
     `annule` tinyint(1) NOT NULL DEFAULT '0',
+    `valide` tinyint(1) NOT NULL DEFAULT '1',   -- 0 = proposé par un étudiant, en attente de validation
     PRIMARY KEY (`id_evenement`),
     KEY `idx_evenement_type` (`type_evenement`)
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
