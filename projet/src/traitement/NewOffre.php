@@ -59,6 +59,22 @@ class NewOffre extends NewTraitement
     public function setAuteurPrenom(?string $prenom): void { $this->auteurPrenom = $prenom; }
     public function setAuteurEmail(?string $email): void { $this->auteurEmail = $email; }
 
+    /** Transforme le formulaire « Créer une offre » (déjà validé) en objet NewOffre. */
+    public static function depuisFormulaire(array $post, int $idAuteur, ?int $idEntreprise): self
+    {
+        $salaire = trim($post['salaire'] ?? '');
+
+        return new self([
+            'id_auteur'     => $idAuteur,
+            'id_entreprise' => $idEntreprise,
+            'titre'         => trim($post['titre']),
+            'description'   => trim($post['description']),
+            'missions'      => trim($post['missions']),
+            'salaire'       => $salaire !== '' ? (float)$salaire : null,
+            'type_offre'    => $post['type_offre'],
+        ]);
+    }
+
     public static function validerFormulaire(array $post): string
     {
         $titre = trim($post['titre'] ?? '');

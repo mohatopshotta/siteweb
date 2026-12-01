@@ -22,6 +22,16 @@ class NewCandidature extends NewTraitement
     // CV du candidat (étudiant), rempli par CandidatureRepository::listerParOffre() (page « Gérer »)
     private ?string $cv = null;
 
+    /** Transforme le formulaire « Postuler » en objet NewCandidature. */
+    public static function depuisFormulaire(array $post, int $idUtilisateur): self
+    {
+        return new self([
+            'id_utilisateur' => $idUtilisateur,
+            'id_offre'       => (int)($post['id_offre'] ?? 0),
+            'motivation'     => trim($post['motivation'] ?? ''),
+        ]);
+    }
+
     public function getNomCandidat(): string
     {
         return trim($this->prenom . ' ' . $this->nom);
