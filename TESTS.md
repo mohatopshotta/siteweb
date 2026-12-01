@@ -1,118 +1,131 @@
-# Site web GDH – Hôpital Sud Paris
+# Cahier de tests (recette)
 
-Site web PHP / MySQL de mise en relation entre **étudiants en santé**, **médecins**, **partenaires** (entreprises) et le **groupe hospitalier GDH** : offres de stage et d'emploi, événements, forum, annuaires.
-Projet de BTS SIO (option SLAM), réalisé en équipe.
+Tests exécutés le **24/11/2026** sur le projet tel qu'il est dans ce dépôt, avec une base neuve : `hsp_gdh.sql` puis les 4 fichiers de `database/demo/` (voir le `README.md`).
+Les tests ont été rejoués par un script qui simule un navigateur (connexion, clics, envoi de formulaires) avec chaque type de compte.
 
-## Équipe
+**Résultat : 65 tests sur 65 réussis**, aucune erreur PHP dans le journal du serveur.
 
-| Membre | Parties travaillées (d'après l'historique Git) |
-|---|---|
-| Mohamed | Architecture POO, réglages généraux du projet, comptes |
-| Younes | Mot de passe oublié, limite de tentatives de connexion, données de démo, accueil |
-| Ilyes | Profil, forum, administration, RGPD, candidatures |
-| Rayan | Offres (liste, détail, création, gestion) |
-| Suli | Événements (création, inscription, annulation, export, calendrier) |
+Comptes utilisés : étudiante `lea.martin@demo-hsp.test` et étudiant `hugo.leroy@demo-hsp.test`, médecin `camille.lefevre@demo-hsp.test`, partenaire `karim.benali@demo-hsp.test` (mot de passe `Demo-Hsp2026!x`), gestionnaire `admin@test.com` (`admin1234`).
 
-## Prérequis
 
-- PHP 8.0 ou plus (testé avec PHP 8.3), extensions `pdo_mysql` et `fileinfo`
-- MySQL ou MariaDB (testé avec MySQL 9 et MariaDB 10.11)
-- Sous Windows : WAMP convient (Apache + MySQL + phpMyAdmin)
+## Accès
 
-## Installation
-
-1. **Récupérer le projet** : `git clone https://github.com/mohatopshotta/siteweb` (ou copier le dossier dans `C:\wamp64\www\`).
-2. **Créer la base** : dans phpMyAdmin, créer une base `hsp_gdh` (interclassement `utf8mb4_unicode_ci`).
-3. **Importer les fichiers SQL, dans cet ordre** (onglet *Importer*, base `hsp_gdh`) :
-
-   | Ordre | Fichier | Contenu |
-      |---|---|---|
-   | 1 | `projet/database/hsp_gdh.sql` | Toutes les tables + le compte gestionnaire de test |
-   | 2 | `projet/database/demo/1_etudiants.sql` | 5 établissements et 15 étudiants (démo) |
-   | 3 | `projet/database/demo/2_medecins.sql` | 15 médecins (démo) |
-   | 4 | `projet/database/demo/3_partenaires.sql` | 3 entreprises, 4 partenaires, 7 offres et 6 candidatures (démo) |
-   | 5 | `projet/database/demo/4_evenements_forum.sql` | 6 événements avec inscriptions, 5 posts de forum avec réponses (démo) |
-
-   Les fichiers de démo sont facultatifs mais **sans eux le site est vide**. Ils doivent être importés dans l'ordre (le dernier utilise les comptes des trois précédents). On peut les réimporter : ils effacent d'abord leurs anciennes données.
-4. **Vérifier la connexion** à la base dans `projet/public/includes/config.php` (`BDD_HOTE`, `BDD_NOM`, `BDD_UTILISATEUR`, `BDD_MOT_DE_PASSE`). Par défaut : `localhost`, `hsp_gdh`, `root`, mot de passe vide (réglage WAMP).
-5. **Lancer le site** :
-    - avec le serveur intégré de PHP : `php -S localhost:8000 -t projet/public`, puis ouvrir <http://localhost:8000/>
-    - ou avec WAMP : ouvrir <http://localhost/siteweb/projet/public/>
-
-### Si ta base existe déjà (mise à jour)
-
-Une base créée avant l'ajout de l'annulation, de l'heure de fin et de la validation des événements doit recevoir ces 3 colonnes, **une seule fois** (onglet SQL de phpMyAdmin) :
-
-```sql
-ALTER TABLE evenement ADD COLUMN annule TINYINT(1) NOT NULL DEFAULT 0 AFTER nombre_places;
-ALTER TABLE evenement ADD COLUMN date_fin DATETIME NULL AFTER date_evenement;
-ALTER TABLE evenement ADD COLUMN valide TINYINT(1) NOT NULL DEFAULT 1 AFTER annule;
-```
-
-Sans elles, l'accueil et la liste des événements affichent une erreur. « Duplicate column name » veut dire que c'est déjà fait.
-
-## Comptes de test
-
-| Rôle | Email | Mot de passe |
-|---|---|---|
-| Gestionnaire | `admin@test.com` | `admin1234` |
-| Étudiant | `lea.martin@demo-hsp.test` | `Demo-Hsp2026!x` |
-| Médecin | `camille.lefevre@demo-hsp.test` | `Demo-Hsp2026!x` |
-| Partenaire | `karim.benali@demo-hsp.test` | `Demo-Hsp2026!x` |
-
-Les 15 étudiants (`lea.martin`, `lucas.petit`, …), les 15 médecins et les 4 partenaires ont le même mot de passe de démo.
-
-## Rôles et droits
-
-| Rôle | Peut faire |
-|---|---|
-| Visiteur | Voir l'accueil, la page contact, les mentions légales, la politique de confidentialité ; s'inscrire ; se connecter |
-| Étudiant | Consulter et postuler aux offres, suivre ses candidatures, s'inscrire aux événements, proposer un événement, forum, annuaire des médecins, profil et CV |
-| Médecin | Événements (en créer et les gérer), forum, annuaires des médecins et des étudiants |
-| Partenaire | Créer et gérer des offres, créer et gérer des événements, forum |
-| Gestionnaire | Valider les comptes, supprimer les comptes inactifs, créer des offres du groupe, valider ou refuser les événements proposés par les étudiants, tout consulter |
-
-Un compte créé par inscription doit être **validé par le gestionnaire** avant de pouvoir se connecter.
-
-## Fonctionnalités par module
-
-- **Comptes** : inscription par rôle (étudiant, médecin, partenaire), validation par le gestionnaire, connexion limitée à 5 tentatives, mot de passe oublié, changement de mot de passe, dépôt de CV (PDF).
-- **Offres** : liste filtrable, détail, candidature avec motivation, suivi des candidatures, mail à l'étudiant retenu, création et clôture par le partenaire ou le gestionnaire.
-- **Événements** : liste avec recherche, tri et pagination, fiche détaillée, inscription et désinscription, jauge de places, heure de fin facultative, annulation avec mail aux participants, export CSV des inscrits, ajout au calendrier (.ics), plusieurs organisateurs par événement, événements proposés par les étudiants (validés automatiquement si un médecin les organise, sinon par le gestionnaire).
-- **Forum** : sections, posts, réponses, modification et suppression.
-- **Annuaires** : médecins et étudiants.
-- **RGPD** : consentement à l'inscription, mentions légales, politique de confidentialité, téléchargement de ses données (JSON), suppression des comptes inactifs.
-
-## Structure du projet
-
-```
-projet/
-├── database/      hsp_gdh.sql (structure) et demo/ (données de démonstration)
-├── public/        tout ce qui est accessible depuis le navigateur
-│   ├── accueil/   page d'accueil
-│   ├── pages/     une page par écran (connexion, offres/, evenement/, forum/, admin/, annuaire/…)
-│   ├── includes/  config.php, header.php, footer.php, page_erreur.php (communs à toutes les pages)
-│   ├── assets/    css/ et js/
-│   └── uploads/   CV déposés (aucun script ne peut s'y exécuter)
-└── src/           le code orienté objet (voir src/README.md)
-```
-
-Documentation de l'architecture : [`projet/src/README.md`](projet/src/README.md). Cahier de tests : [`TESTS.md`](TESTS.md).
+| N° | Test | Résultat attendu | Résultat |
+|---|---|---|---|
+| T01 | Visiteur sur une page protégée | Redirection vers la connexion | ✅ OK |
+| T02 | Connexion avec un mauvais mot de passe | Reste sur la page, message d'erreur | ✅ OK |
+| T03 | Connexion étudiant correcte | Redirection vers l'accueil | ✅ OK |
+| T04 | Connexion gestionnaire (admin@test.com) | Connecté, menu Administration | ✅ OK |
+| T05 | Étudiant : créer un événement | Refusé (redirection) | ✅ OK |
+| T06 | Médecin : créer un événement | Formulaire affiché | ✅ OK |
+| T07 | Étudiant : page d'administration | Refusé (redirection) | ✅ OK |
+| T08 | Gestionnaire : page d'administration | Page affichée | ✅ OK |
+| T09 | Gestionnaire sur un événement | Lecture seule : pas de bouton S'inscrire | ✅ OK |
 
 ## Sécurité
 
-- Requêtes SQL préparées (PDO) ; la seule valeur insérée dans une requête passe par une liste blanche.
-- Jeton CSRF vérifié automatiquement sur tous les formulaires envoyés en POST.
-- Mots de passe hachés (`password_hash`), 12 caractères minimum avec majuscule, minuscule, chiffre et symbole.
-- Session : identifiant régénéré à la connexion, cookie `HttpOnly` et `SameSite=Lax`.
-- Fichiers envoyés : seul un vrai PDF est accepté ; le dossier `uploads/` interdit l'exécution de scripts.
-- Sorties HTML échappées avec `htmlspecialchars`.
+| N° | Test | Résultat attendu | Résultat |
+|---|---|---|---|
+| T10 | Formulaire sans jeton CSRF | Refusé (403) | ✅ OK |
+| T11 | Cookie de session | HttpOnly et SameSite=Lax présents | ✅ OK |
+| T12 | Mot de passe faible à l'inscription | Refusé avec message | ✅ OK |
 
-## Avant une mise en ligne
+## Événements
 
-- Mettre `MODE_DEV` à `false` dans `config.php` (en développement, les liens de réinitialisation de mot de passe sont écrits dans `projet/mails_dev.txt`).
-- Changer `URL_SITE`, les identifiants de base de données, et **supprimer ou changer le compte `admin@test.com`**.
-- Ne **pas** importer les fichiers de `database/demo/`.
-- Compléter les informations entre crochets dans `src/modele/InfosSite.php` (mentions légales).
-- Activer HTTPS (le cookie de session devient alors `secure` automatiquement).
-- Les mails partent avec la fonction `mail()` de PHP : il faut un serveur de mail configuré (en local sous WAMP, ils ne partent généralement pas).
+| N° | Test | Résultat attendu | Résultat |
+|---|---|---|---|
+| T13 | Liste des événements à venir | 4 à venir + 1 annulé, l'événement passé est masqué | ✅ OK |
+| T14 | Afficher les événements passés | L'événement passé apparaît avec « Terminé » | ✅ OK |
+| T15 | Recherche « bloc » | 1 seul résultat | ✅ OK |
+| T16 | Tri invalide (tentative d'injection) | Ignoré, la page s'affiche | ✅ OK |
+| T17 | Fiche d'un événement | Horaire « de … à … », jauge de places | ✅ OK |
+| T18 | S'inscrire à un événement | Inscription enregistrée, bouton « Se désinscrire » | ✅ OK |
+| T19 | Se désinscrire | Désinscription, bouton « S'inscrire » de retour | ✅ OK |
+| T20 | Événement annulé | Badge Annulé, pas de bouton S'inscrire | ✅ OK |
+| T21 | Événement complet (3/3) | Badge Complet, pas de bouton S'inscrire | ✅ OK |
+| T22 | Créer : heure de fin avant le début | Refusé avec message | ✅ OK |
+| T23 | Créer : date dans le passé | Refusé avec message | ✅ OK |
+| T24 | Créer un événement valide | Créé, le médecin en est l'organisateur | ✅ OK |
+| T25 | Affichage de l'heure de fin | « de 10h00 à 12h30 » | ✅ OK |
+| T26 | Gérer sans être organisateur | Page « Accès réservé » (403) | ✅ OK |
+| T27 | Événement inexistant | Page « introuvable » (404) avec menu | ✅ OK |
+| T28 | Ajouter au calendrier (.ics) | Fichier avec la vraie heure de fin | ✅ OK |
+| T29 | Export CSV par l'organisateur | Fichier CSV avec en-têtes | ✅ OK |
+| T30 | Export CSV par un non-organisateur | Refusé (403) | ✅ OK |
+| T31 | Annuler un événement | Badge Annulé, inscriptions fermées | ✅ OK |
+| T32 | Rétablir un événement | Inscriptions rouvertes | ✅ OK |
+| T33 | Supprimer un événement | Supprimé de la base | ✅ OK |
+
+## Offres
+
+| N° | Test | Résultat attendu | Résultat |
+|---|---|---|---|
+| T34 | Liste des offres | 6 offres ouvertes, l'offre clôturée est masquée | ✅ OK |
+| T35 | Fiche d'une offre | Description, missions et formulaire de candidature | ✅ OK |
+| T36 | Offre déjà candidatée | Pas de second formulaire, message « déjà » | ✅ OK |
+| T37 | Mes candidatures | Ma candidature avec son statut | ✅ OK |
+| T38 | Partenaire : créer une offre | Formulaire affiché | ✅ OK |
+| T39 | Médecin : créer une offre | Refusé (redirection) | ✅ OK |
+
+## Forum
+
+| N° | Test | Résultat attendu | Résultat |
+|---|---|---|---|
+| T40 | Liste des sections du forum | 3 sections avec lien | ✅ OK |
+| T41 | Posts d'une section | Les posts de la section Étudiants | ✅ OK |
+| T42 | Un post et ses réponses | Post + 2 réponses | ✅ OK |
+
+## RGPD
+
+| N° | Test | Résultat attendu | Résultat |
+|---|---|---|---|
+| T43 | Télécharger mes données | Fichier JSON avec mes informations | ✅ OK |
+| T44 | Mentions légales (visiteur) | Page accessible sans connexion | ✅ OK |
+| T45 | Politique de confidentialité (visiteur) | Page accessible sans connexion | ✅ OK |
+
+## Accessibilité
+
+| N° | Test | Résultat attendu | Résultat |
+|---|---|---|---|
+| T46 | Lien « Aller au contenu » | Présent en haut des pages | ✅ OK |
+| T47 | Page courante dans le menu | aria-current sur « Événements » | ✅ OK |
+
+## Événements proposés par des étudiants
+
+| N° | Test | Résultat attendu | Résultat |
+|---|---|---|---|
+| T48 | Un étudiant propose un événement (sans médecin) | L'événement est créé mais caché : absent de la liste et de l'accueil | ✅ OK |
+| T49 | Un autre étudiant ou un médecin ouvre l'événement caché | Page « introuvable » (404) | ✅ OK |
+| T50 | L'auteur ouvre son événement en attente | Bandeau « attend sa validation », pas de bouton S'inscrire | ✅ OK |
+| T51 | Calendrier (.ics) d'un événement non validé | Refusé | ✅ OK |
+| T52 | Gestionnaire : page « Événements à valider » | L'événement proposé est listé, compteur dans la liste | ✅ OK |
+| T53 | Étudiant, médecin ou partenaire : page « à valider » | Accès refusé | ✅ OK |
+| T54 | Un étudiant essaie de valider par un envoi forcé | Refusé, l'événement reste non validé | ✅ OK |
+| T55 | L'étudiant ajoute un partenaire comme organisateur | L'événement reste en attente (seul un médecin valide) | ✅ OK |
+| T56 | L'étudiant ajoute un médecin comme organisateur | Validé automatiquement et visible par tous | ✅ OK |
+| T57 | Création avec plusieurs organisateurs (un email par ligne) | Tous ajoutés, email inconnu signalé | ✅ OK |
+| T58 | Un étudiant crée en indiquant un médecin | Validé directement | ✅ OK |
+| T59 | Un médecin crée un événement | Validé directement, plusieurs organisateurs possibles | ✅ OK |
+| T60 | Le gestionnaire valide | L'événement devient visible | ✅ OK |
+| T61 | Le gestionnaire refuse | L'événement est supprimé | ✅ OK |
+| T62 | Inscription forcée sur un événement non validé | Refusée | ✅ OK |
+| T63 | Fiche d'un événement | Ligne « Organisé par » avec tous les organisateurs | ✅ OK |
+| T64 | Pages liste, accueil, gestion admin avec le gestionnaire | Aucune erreur PHP | ✅ OK |
+| T65 | Badge « En attente de validation » dans Mes événements | Affiché pour l'auteur | ✅ OK |
+
+## Ce que ces tests ne couvrent pas
+
+À vérifier à la main avant le rendu :
+
+| À tester | Pourquoi |
+|---|---|
+| Réception réelle des mails (confirmation d'inscription, annulation, candidature retenue) | En local le serveur n'envoie pas de vrais mails ; seul le déclenchement est prévu dans le code |
+| Affichage sur téléphone et dans plusieurs navigateurs (Chrome, Firefox, Edge) | Les tests ne regardent pas le rendu visuel |
+| Inscription complète d'un médecin et d'un partenaire, puis validation par le gestionnaire | Seul le refus d'un mot de passe faible est testé |
+| Dépôt d'un CV PDF (profil et candidature), et refus d'un autre type de fichier | Nécessite l'envoi réel d'un fichier |
+| Navigation au clavier (touche Tab, lien « Aller au contenu ») | Test manuel |
+
+## Rejouer les tests à la main
+
+1. Importer la base comme indiqué dans le `README.md`.
+2. Se connecter avec le compte du tableau, puis suivre la colonne « Test » et vérifier la colonne « Résultat attendu ».
