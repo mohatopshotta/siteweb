@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/../../includes/config.php';
+require_once __DIR__ . '/../../includes/page_erreur.php';
 
 Session::exigerConnexion('../../');
 
@@ -9,13 +10,11 @@ $id_section = (int)($_GET['id'] ?? 0);
 
 $section = (new SectionForumRepository())->trouverParId($id_section);
 if ($section === null) {
-    http_response_code(404);
-    die('Section de forum introuvable.');
+    pageErreur(404, 'Section introuvable', "Cette section du forum n'existe pas.", 'liste.php', 'Retour au forum');
 }
 
 if (!$section->peutLire($role)) {
-    http_response_code(403);
-    die('Cette section du forum ne vous est pas accessible.');
+    pageErreur(403, 'Accès refusé', "Cette section du forum n'est pas accessible avec ton profil.", 'liste.php', 'Retour au forum');
 }
 
 $postRepository = new PostRepository();
@@ -23,8 +22,7 @@ $postRepository = new PostRepository();
 $erreur = '';
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!$section->peutCreer($role)) {
-        http_response_code(403);
-        die("Vous n'êtes pas autorisé à créer une discussion dans cette section.");
+        pageErreur(403, 'Accès refusé', "Tu ne peux pas créer de discussion dans cette section.", 'categorie.php?id=' . $id_section, 'Retour à la section');
     }
 
     $titre = trim($_POST['titre'] ?? '');
@@ -68,6 +66,7 @@ function lienPage(int $idSection, string $recherche, int $page): string
 <html lang="fr">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <title><?= htmlspecialchars($section->getNom()) ?></title>
     <link rel="stylesheet" href="../../assets/css/css.css">
 </head>

@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/../../includes/config.php';
+require_once __DIR__ . '/../../includes/page_erreur.php';
 
 Session::exigerConnexion('../../');
 
@@ -10,14 +11,12 @@ $id_post = (int)($_GET['id'] ?? 0);
 $postRepository = new PostRepository();
 $post = $postRepository->trouverParId($id_post);
 if ($post === null) {
-    http_response_code(404);
-    die('Discussion introuvable.');
+    pageErreur(404, 'Discussion introuvable', "Cette discussion n'existe pas ou a été supprimée.", 'liste.php', 'Retour au forum');
 }
 
 $section = (new SectionForumRepository())->trouverParId($post->getIdSection());
-if (!$section->peutLire($role)) {
-    http_response_code(403);
-    die('Cette discussion ne vous est pas accessible.');
+if ($section === null || !$section->peutLire($role)) {
+    pageErreur(403, 'Accès refusé', "Cette discussion n'est pas accessible avec ton profil.", 'liste.php', 'Retour au forum');
 }
 
 $reponseRepository = new ReponseRepository();
@@ -28,8 +27,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     // Supprimer la discussion entière (auteur ou gestionnaire)
     if ($action === 'supprimer_post') {
         if (!$post->peutSupprimer($id_utilisateur, $role)) {
-            http_response_code(403);
-            die("Vous n'êtes pas autorisé à supprimer cette discussion.");
+            pageErreur(403, 'Accès refusé', 'Tu ne peux pas supprimer cette discussion.', 'post.php?id=' . $id_post, 'Retour à la discussion');
         }
         $postRepository->supprimer($id_post);
         Session::rediriger('categorie.php?id=' . $post->getIdSection() . '&msg=discussion_supprimee');
@@ -40,8 +38,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $reponse = $reponseRepository->trouverParId((int)($_POST['id_reponse'] ?? 0));
         // la réponse doit exister ET appartenir à cette discussion
         if ($reponse === null || $reponse->getIdPost() !== $id_post || !$reponse->peutSupprimer($id_utilisateur, $role)) {
-            http_response_code(403);
-            die("Vous n'êtes pas autorisé à supprimer cette réponse.");
+            pageErreur(403, 'Accès refusé', 'Tu ne peux pas supprimer cette réponse.', 'post.php?id=' . $id_post, 'Retour à la discussion');
         }
         $reponseRepository->supprimer($reponse->getIdReponse());
         Session::rediriger('post.php?id=' . $id_post . '&msg=reponse_supprimee#reponses');
