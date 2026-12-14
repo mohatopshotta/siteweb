@@ -1,6 +1,6 @@
 <?php
 
- class OffreRepository extends Repository
+class OffreRepository extends Repository
 {
     private const SELECT_COMPLET = "
         SELECT o.*, COALESCE(e.nom, 'Groupe hospitalier GDH') AS entreprise,
@@ -68,10 +68,38 @@
         return $this->hydraterListe($lignes, NewOffre::class);
     }
 
-    public function supprimer(int $idOffre): void
+    // Modification réservée à l'auteur : la condition id_auteur est dans la requête elle-même
+    public function modifier(int $idOffre, int $idAuteur, array $champs): bool
     {
-        $req = $this->pdo->prepare('DELETE FROM offre WHERE id_offre = ?');
-        $req->execute([$idOffre]);
+        $req = $this->pdo->prepare(
+            'UPDATE offre
+             SET titre = ?, description = ?, missions = ?, salaire = ?, type_offre = ?
+             WHERE id_offre = ? AND id_auteur = ?'
+        );
+        $req->execute([
+            $champs['titre'],
+            $champs['description'],
+            $champs['missions'],
+            $champs['salaire'],
+            $champs['type_offre'],
+            $idOffre,
+            $idAuteur,
+        ]);
+        return $req->rowCount() > 0;
+    }
+
+    // $idAuteur = null : suppression sans contrôle d'auteur (réservé au gestionnaire)
+    public function supprimer(int $idOffre, ?int $idAuteur = null): bool
+    {
+        $sql = 'DELETE FROM offre WHERE id_offre = ?';
+        $params = [$idOffre];
+        if ($idAuteur !== null) {
+            $sql .= ' AND id_auteur = ?';
+            $params[] = $idAuteur;
+        }
+        $req = $this->pdo->prepare($sql);
+        $req->execute($params);
+        return $req->rowCount() > 0;
     }
 
     public function changerEtat(int $idOffre, string $etat, int $idAuteur): void
