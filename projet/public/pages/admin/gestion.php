@@ -8,6 +8,7 @@ $specialiteRepo = new SpecialiteRepository();
 $offreRepo = new OffreRepository();
 $evenementRepo = new EvenementRepository();
 $contactRepo = new ContactRepository();
+$entrepriseRepo = new EntrepriseRepository();
 
 $retour = '';
 $erreur = '';
@@ -31,6 +32,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     } elseif ($action === 'supprimer_offre') {
         $offreRepo->supprimer($id);
         $retour = 'Offre supprimée.';
+    } elseif ($action === 'supprimer_entreprise') {
+        $nbComptes = $entrepriseRepo->supprimerAvecPartenaires($id);
+        if ($nbComptes < 0) {
+            $erreur = 'Entreprise introuvable.';
+        } else {
+            $retour = 'Entreprise supprimée (' . $nbComptes . ' compte(s) partenaire(s) supprimé(s)).';
+        }
     } elseif ($action === 'supprimer_evenement') {
         $evenementRepo->supprimer($id);
         $retour = 'Événement supprimé.';
@@ -48,6 +56,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 $message = Session::consommerFlash();
 $specialites = $specialiteRepo->listerTous();
 $offres = $offreRepo->listerToutes();
+$entreprises = $entrepriseRepo->listerAvecCompteurs();
 $evenements = $evenementRepo->rechercher(null, null, true);
 $messages = $contactRepo->lister();
 ?>
@@ -129,6 +138,49 @@ $messages = $contactRepo->lister();
             <?php endforeach; ?>
             </tbody>
         </table>
+    </section>
+
+    <section class="admin-section">
+        <h2>Entreprises (<?= count($entreprises) ?>)</h2>
+        <p>Si une entreprise a été créée en double (nom mal écrit), supprime-la : ses comptes partenaires sont supprimés
+            (ils se réinscriront avec la bonne entreprise) ainsi que ses offres.</p>
+        <?php if (empty($entreprises)): ?>
+            <p class="alerte alerte-info">Aucune entreprise.</p>
+        <?php else: ?>
+        <input type="search" id="recherche-entreprise" placeholder="Rechercher une entreprise…" aria-label="Rechercher une entreprise">
+            <table class="admin-table" id="table-entreprises">
+                <thead><tr><th>Nom</th><th>Site web</th><th>Partenaires</th><th>Offres</th><th>Action</th></tr></thead>
+                <tbody>
+                <?php foreach ($entreprises as $ent): ?>
+                    <tr>
+                        <td><?= htmlspecialchars($ent['nom']) ?></td>
+                        <td><?= htmlspecialchars($ent['site_web']) ?></td>
+                        <td><?= (int)$ent['nb_partenaires'] ?></td>
+                        <td><?= (int)$ent['nb_offres'] ?></td>
+                        <td class="admin-actions">
+                            <form method="post" class="form-inline"
+                                  onsubmit="return confirm('Supprimer cette entreprise, ses <?= (int)$ent['nb_partenaires'] ?> compte(s) partenaire(s) et ses <?= (int)$ent['nb_offres'] ?> offre(s) ?');">
+                                <?= Session::champCsrf() ?>
+                                <input type="hidden" name="action" value="supprimer_entreprise">
+                                <input type="hidden" name="id" value="<?= (int)$ent['id_entreprise'] ?>">
+                                <button type="submit" class="btn btn-refuser">Supprimer</button>
+                            </form>
+                        </td>
+                    </tr>
+                <?php endforeach; ?>
+                </tbody>
+            </table>
+            <script>
+                // Barre de recherche : masque les lignes qui ne contiennent pas le texte tapé (sans tenir compte des accents ni des majuscules)
+                document.getElementById('recherche-entreprise').addEventListener('input', function () {
+                    const norm = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+                    const texte = norm(this.value.trim());
+                    document.querySelectorAll('#table-entreprises tbody tr').forEach(function (ligne) {
+                        ligne.style.display = norm(ligne.textContent).includes(texte) ? '' : 'none';
+                    });
+                });
+            </script>
+        <?php endif; ?>
     </section>
 
     <section class="admin-section">
