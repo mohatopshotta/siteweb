@@ -30,6 +30,7 @@ $courant = function (string $chemin) use ($pageActuelle): string {
         <a href="<?= $racine ?>pages/annuaire/etudiants.php"<?= $courant('pages/annuaire/etudiants.php') ?>>Annuaire étudiants</a>
     <?php endif; ?>
 
+    <a href="<?= $racine ?>pages/entreprises.php"<?= $courant('pages/entreprises.php') ?>>Entreprises</a>
     <a href="<?= $racine ?>pages/contact.php"<?= $courant('pages/contact.php') ?>>Contact</a>
 
     <?php if ($connecte && $role !== 'gestionnaire'): ?>

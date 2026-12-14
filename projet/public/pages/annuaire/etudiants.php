@@ -50,7 +50,7 @@ $etudiants = (new UtilisateurRepository())->rechercherEtudiants($mot);
                 <td><?= htmlspecialchars($e->getEmail()) ?></td>
                 <td>
                     <?php if ($e->getCv()): ?>
-                        <a href="../../<?= htmlspecialchars($e->getCv()) ?>" target="_blank" rel="noopener">Voir le CV</a>
+                        <a href="../cv.php?id=<?= (int)$e->getIdUtilisateur() ?>" target="_blank" rel="noopener">Voir le CV</a>
                     <?php else: ?>
                         —
                     <?php endif; ?>

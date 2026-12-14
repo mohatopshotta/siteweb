@@ -34,6 +34,18 @@ class CandidatureRepository extends Repository
         return '';
     }
 
+    /** Vrai si cet étudiant a postulé (sans être refusé) à une offre de cet auteur. */
+    public function aPostuleChez(int $idCandidat, int $idAuteur): bool
+    {
+        $req = $this->pdo->prepare(
+            'SELECT 1 FROM candidature c
+             JOIN offre o ON o.id_offre = c.id_offre
+             WHERE c.id_utilisateur = ? AND o.id_auteur = ? AND c.statut != ?'
+        );
+        $req->execute([$idCandidat, $idAuteur, NewCandidature::NON_RETENUE]);
+        return (bool)$req->fetchColumn();
+    }
+
     public function listerParOffre(int $idOffre): array
     {
         $req = $this->pdo->prepare(

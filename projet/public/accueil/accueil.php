@@ -8,6 +8,8 @@ $role     = Session::getRole();
 $evenements = (new EvenementRepository())->listerTous(3);
 
 $offres = (new OffreRepository())->listerOuvertes(null, 3);
+
+$actualites = (new ActualiteRepository())->lister(3);
 ?>
 <!DOCTYPE html>
 <html lang="fr">
@@ -53,6 +55,26 @@ $offres = (new OffreRepository())->listerOuvertes(null, 3);
                 <a href="<?= $racine ?>pages/inscription.php">créer un compte</a>
                 pour accéder aux offres, aux événements et au forum.
             </p>
+        <?php endif; ?>
+    </section>
+
+    <section class="actualites">
+        <h2>Actualités</h2>
+
+        <?php if (empty($actualites)): ?>
+            <p>Aucune actualité pour le moment.</p>
+        <?php else: ?>
+            <div class="liste-evenements">
+                <?php foreach ($actualites as $actu): ?>
+                    <div class="carte-evenement">
+                        <h3><?= htmlspecialchars($actu->getTitre()) ?></h3>
+                        <p><em><?= $actu->getDateFormatee() ?></em></p>
+                        <p><?= htmlspecialchars($actu->getExtrait()) ?></p>
+                        <a href="<?= $racine ?>pages/actualites.php#actu-<?= $actu->getIdActualite() ?>">Lire la suite</a>
+                    </div>
+                <?php endforeach; ?>
+            </div>
+            <p><a href="<?= $racine ?>pages/actualites.php">Voir toutes les actualités &rarr;</a></p>
         <?php endif; ?>
     </section>
 

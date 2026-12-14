@@ -22,6 +22,7 @@ $sections = (new SectionForumRepository())->listerAvecNbPosts();
 <p>Choisissez une section pour consulter ou créer une discussion.</p>
 
 <?php foreach ($sections as $s): ?>
+    <?php if (!$s->peutLire(Session::getRole())) continue; ?>
     <div class="carte-forum">
         <h3><?= htmlspecialchars($s->getNom()) ?></h3>
         <p><?= $s->getNbPosts() ?> discussion(s)</p>

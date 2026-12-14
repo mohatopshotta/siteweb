@@ -8,6 +8,7 @@ $id_utilisateur = Session::getIdUtilisateur();
 $utilisateur = $manager->trouverParId($id_utilisateur);
 
 $message = '';
+$erreur_infos = '';
 $erreur_suppression = '';
 $compte_supprime = false;
 $erreurs_mdp = [];
@@ -46,6 +47,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             } else {
                 $erreur_cv = "Le CV n'a pas pu être enregistré. Réessaie.";
             }
+        }
+    } elseif ($action === 'infos') {
+        $erreur_infos = $manager->modifierInfos($utilisateur, $_POST);
+        if ($erreur_infos === '') {
+            $message = 'Profil mis à jour.';
+            $utilisateur = $manager->trouverParId($id_utilisateur);
         }
     } elseif ($action === 'retirer_cv' && $utilisateur instanceof NewEtudiant) {
         $manager->changerCv($id_utilisateur, null);
@@ -139,20 +146,61 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         <label>Rôle</label>
         <input type="text" value="<?= htmlspecialchars($utilisateur->getLibelleRole()) ?>" disabled><br>
 
-        <?php if ($utilisateur instanceof NewEtudiant): ?>
-            <p>Formation : <?= htmlspecialchars($utilisateur->getFormation()) ?></p>
-            <p>Établissement : <?= htmlspecialchars($utilisateur->getNomEtablissement() ?? '') ?></p>
-        <?php elseif ($utilisateur instanceof NewMedecin): ?>
-            <p>Spécialité : <?= htmlspecialchars($utilisateur->getSpecialite() ?? '') ?></p>
-            <p>Hôpital : <?= htmlspecialchars($utilisateur->getHopital() ?? '') ?></p>
-            <p>Établissement d'enseignement : <?= htmlspecialchars($utilisateur->getNomEtablissement() ?? '—') ?></p>
-        <?php elseif ($utilisateur instanceof NewPartenaire): ?>
-            <p>Poste : <?= htmlspecialchars($utilisateur->getPoste()) ?></p>
-            <p>Entreprise : <?= htmlspecialchars($utilisateur->getNomEntreprise() ?? '') ?></p>
-        <?php endif; ?>
-
         <button type="submit">Enregistrer</button>
     </form>
+
+    <?php if (!$utilisateur instanceof NewGestionnaire): ?>
+        <h2>Mes informations</h2>
+
+        <?php if ($erreur_infos): ?>
+            <p class="alerte-erreur"><?= htmlspecialchars($erreur_infos) ?></p>
+        <?php endif; ?>
+
+        <form method="post">
+            <?= Session::champCsrf() ?>
+            <input type="hidden" name="action" value="infos">
+
+            <?php if ($utilisateur instanceof NewEtudiant): ?>
+                <label for="formation">Formation</label>
+                <input type="text" id="formation" name="formation" maxlength="100" required value="<?= htmlspecialchars($utilisateur->getFormation()) ?>">
+
+                <label for="id_etablissement">Établissement</label>
+                <select id="id_etablissement" name="id_etablissement" required>
+                    <?php foreach ((new EtablissementRepository())->listerTous() as $et): ?>
+                        <option value="<?= $et->getIdEtablissement() ?>" <?= $et->getIdEtablissement() === $utilisateur->getIdEtablissement() ? 'selected' : '' ?>><?= htmlspecialchars($et->getNom()) ?></option>
+                    <?php endforeach; ?>
+                </select>
+            <?php elseif ($utilisateur instanceof NewMedecin): ?>
+                <label for="id_specialite">Spécialité</label>
+                <select id="id_specialite" name="id_specialite">
+                    <?php foreach ((new SpecialiteRepository())->listerTous() as $s): ?>
+                        <option value="<?= $s->getIdSpecialite() ?>" <?= $s->getIdSpecialite() === $utilisateur->getIdSpecialite() ? 'selected' : '' ?>><?= htmlspecialchars($s->getLibelle()) ?></option>
+                    <?php endforeach; ?>
+                </select>
+
+                <label for="id_hopital">Hôpital</label>
+                <select id="id_hopital" name="id_hopital">
+                    <?php foreach ((new HopitalRepository())->listerTous() as $h): ?>
+                        <option value="<?= $h->getIdHopital() ?>" <?= $h->getIdHopital() === $utilisateur->getIdHopital() ? 'selected' : '' ?>><?= htmlspecialchars($h->getNom()) ?></option>
+                    <?php endforeach; ?>
+                </select>
+
+                <label for="id_etablissement">Établissement d'enseignement</label>
+                <select id="id_etablissement" name="id_etablissement">
+                    <option value="0">— Aucun —</option>
+                    <?php foreach ((new EtablissementRepository())->listerTous() as $et): ?>
+                        <option value="<?= $et->getIdEtablissement() ?>" <?= $et->getIdEtablissement() === $utilisateur->getIdEtablissement() ? 'selected' : '' ?>><?= htmlspecialchars($et->getNom()) ?></option>
+                    <?php endforeach; ?>
+                </select>
+            <?php elseif ($utilisateur instanceof NewPartenaire): ?>
+                <label for="poste">Poste</label>
+                <input type="text" id="poste" name="poste" maxlength="100" required value="<?= htmlspecialchars($utilisateur->getPoste()) ?>">
+                <p>Entreprise : <a href="entreprise.php?id=<?= $utilisateur->getIdEntreprise() ?>"><?= htmlspecialchars($utilisateur->getNomEntreprise() ?? '') ?></a></p>
+            <?php endif; ?>
+
+            <button type="submit">Enregistrer mes informations</button>
+        </form>
+    <?php endif; ?>
 
     <p><a href="deconnexion.php">Se déconnecter</a></p>
 
@@ -168,7 +216,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         <?php if ($utilisateur->getCv()): ?>
             <p>
-                <a href="../<?= htmlspecialchars($utilisateur->getCv()) ?>" target="_blank" rel="noopener">Voir mon CV actuel</a>
+                <a href="cv.php?id=<?= (int)$id_utilisateur ?>" target="_blank" rel="noopener">Voir mon CV actuel</a>
             </p>
         <?php else: ?>
             <p>Tu n'as pas encore déposé de CV.</p>

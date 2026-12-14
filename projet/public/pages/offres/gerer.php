@@ -102,7 +102,7 @@ $message  = Session::consommerFlash();
                 <td><?= nl2br(htmlspecialchars($c->getMotivation())) ?></td>
                 <td>
                     <?php if ($c->getCv()): ?>
-                        <a href="../../<?= htmlspecialchars($c->getCv()) ?>" target="_blank" rel="noopener">Voir le CV</a>
+                        <a href="../cv.php?id=<?= (int)$c->getIdUtilisateur() ?>" target="_blank" rel="noopener">Voir le CV</a>
                     <?php else: ?>
                         —
                     <?php endif; ?>

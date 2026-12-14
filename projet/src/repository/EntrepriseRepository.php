@@ -56,6 +56,21 @@ class EntrepriseRepository extends Repository
         return $supprimes;
     }
 
+    public function trouverParId(int $idEntreprise): ?NewEntreprise
+    {
+        $req = $this->pdo->prepare('SELECT * FROM entreprise WHERE id_entreprise = ?');
+        $req->execute([$idEntreprise]);
+        $ligne = $req->fetch();
+        return $ligne ? new NewEntreprise($ligne) : null;
+    }
+
+    /** Le nom et le site web ne changent pas : le site sert à éviter les doublons. */
+    public function modifierPresentation(int $idEntreprise, string $adresse, string $description): void
+    {
+        $req = $this->pdo->prepare('UPDATE entreprise SET adresse = ?, description = ? WHERE id_entreprise = ?');
+        $req->execute([$adresse, $description, $idEntreprise]);
+    }
+
     public function trouverOuCreer(NewEntreprise $entreprise): int
     {
         $req = $this->pdo->prepare('SELECT id_entreprise FROM entreprise WHERE site_web = ?');

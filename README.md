@@ -51,6 +51,10 @@ ALTER TABLE evenement ADD COLUMN valide TINYINT(1) NOT NULL DEFAULT 1 AFTER annu
 
 Sans elles, l'accueil et la liste des événements affichent une erreur. « Duplicate column name » veut dire que c'est déjà fait.
 
+**Actualités** : une base existante doit aussi importer `projet/database/ajout_actualites.sql` une fois, sinon l'accueil affiche une erreur.
+
+**Entreprises** : une base existante doit aussi importer `projet/database/ajout_description_entreprise.sql` une fois.
+
 ## Comptes de test
 
 | Rôle | Email | Mot de passe |

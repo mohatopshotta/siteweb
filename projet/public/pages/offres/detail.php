@@ -43,7 +43,11 @@ $erreur = $_GET['erreur'] ?? '';
 
 <h1><?= htmlspecialchars($offre->getTitre()) ?></h1>
 <p>
-    <?= htmlspecialchars($offre->getEntreprise()) ?> · <?= htmlspecialchars(strtoupper($offre->getTypeOffre())) ?>
+    <?php if ($offre->getIdEntreprise()): ?>
+        <a href="../entreprise.php?id=<?= $offre->getIdEntreprise() ?>"><?= htmlspecialchars($offre->getEntreprise()) ?></a>
+    <?php else: ?>
+        <?= htmlspecialchars($offre->getEntreprise()) ?>
+    <?php endif; ?> · <?= htmlspecialchars(strtoupper($offre->getTypeOffre())) ?>
     <?= $offre->getSalaire() !== null ? ' · ' . number_format($offre->getSalaire(), 2, ',', ' ') . ' €' : '' ?>
     · Publiée par <?= htmlspecialchars($offre->getNomAuteur()) ?>
 </p>

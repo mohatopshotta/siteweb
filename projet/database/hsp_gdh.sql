@@ -50,6 +50,7 @@ CREATE TABLE IF NOT EXISTS `entreprise` (
                                             `nom` varchar(150) COLLATE utf8mb4_unicode_ci NOT NULL,
     `adresse` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
     `site_web` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
+    `description` text COLLATE utf8mb4_unicode_ci,
     PRIMARY KEY (`id_entreprise`),
     UNIQUE KEY `uq_entreprise_site_web` (`site_web`)
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
@@ -496,6 +497,19 @@ ALTER TABLE `reinitialisation_mdp`
 --
 ALTER TABLE `utilisateur`
     ADD CONSTRAINT `fk_utilisateur_validateur` FOREIGN KEY (`id_validateur`) REFERENCES `utilisateur` (`id_utilisateur`) ON DELETE SET NULL ON UPDATE CASCADE;
+-- Table des actualités
+DROP TABLE IF EXISTS `actualite`;
+CREATE TABLE IF NOT EXISTS `actualite` (
+    `id_actualite` int UNSIGNED NOT NULL AUTO_INCREMENT,
+    `id_auteur` int UNSIGNED DEFAULT NULL,
+    `titre` varchar(150) NOT NULL,
+    `contenu` text NOT NULL,
+    `date_publication` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (`id_actualite`),
+    CONSTRAINT `fk_actualite_auteur` FOREIGN KEY (`id_auteur`)
+        REFERENCES `utilisateur` (`id_utilisateur`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 COMMIT;
 
 /*!40101 SET CHARACTER_SET_CLIENT=@OLD_CHARACTER_SET_CLIENT */;

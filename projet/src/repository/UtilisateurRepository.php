@@ -88,6 +88,17 @@ class UtilisateurRepository extends Repository
         return $this->creerObjet($ligne);
     }
 
+    /** Comptes validés, filtrables par nom, prénom ou email (page « Gérer les utilisateurs »). */
+    public function rechercherValides(string $mot = ''): array
+    {
+        $req = $this->pdo->prepare(self::SELECT_AVEC_ROLE . '
+            WHERE u.valide = 1 AND (u.nom LIKE ? OR u.prenom LIKE ? OR u.email LIKE ?)
+            ORDER BY u.nom, u.prenom');
+        $like = '%' . $mot . '%';
+        $req->execute([$like, $like, $like]);
+        return array_values(array_filter(array_map(fn($l) => $this->creerObjet($l), $req->fetchAll())));
+    }
+
     public function listerEnAttente(): array
     {
         $lignes = $this->pdo->query(self::SELECT_AVEC_ROLE . ' WHERE u.valide = 0 ORDER BY u.id_utilisateur DESC')->fetchAll();
@@ -267,6 +278,47 @@ class UtilisateurRepository extends Repository
         return $this->pdo->query(
             'SELECT u.email FROM utilisateur u JOIN gestionnaire g ON g.id_utilisateur = u.id_utilisateur'
         )->fetchAll(PDO::FETCH_COLUMN);
+    }
+
+    /**
+     * Modifie les informations propres au rôle (page « Mon profil »).
+     * Renvoie '' ou un message d'erreur.
+     */
+    public function modifierInfos(NewUtilisateur $utilisateur, array $post): string
+    {
+        $id = $utilisateur->getIdUtilisateur();
+        try {
+            if ($utilisateur instanceof NewEtudiant) {
+                $formation = trim($post['formation'] ?? '');
+                $etablissement = (int)($post['id_etablissement'] ?? 0);
+                if ($formation === '' || mb_strlen($formation) > 100 || $etablissement <= 0) {
+                    return 'La formation (100 caractères maximum) et l\'établissement sont obligatoires.';
+                }
+                $req = $this->pdo->prepare('UPDATE etudiant SET formation = ?, id_etablissement = ? WHERE id_utilisateur = ?');
+                $req->execute([$formation, $etablissement, $id]);
+            } elseif ($utilisateur instanceof NewMedecin) {
+                $specialite = (int)($post['id_specialite'] ?? 0);
+                $hopital = (int)($post['id_hopital'] ?? 0);
+                $etablissement = (int)($post['id_etablissement'] ?? 0);
+                if ($specialite <= 0 || $hopital <= 0) {
+                    return 'La spécialité et l\'hôpital sont obligatoires.';
+                }
+                $req = $this->pdo->prepare('UPDATE medecin SET id_specialite = ?, id_hopital = ?, id_etablissement = ? WHERE id_utilisateur = ?');
+                $req->execute([$specialite, $hopital, $etablissement ?: null, $id]);
+            } elseif ($utilisateur instanceof NewPartenaire) {
+                $poste = trim($post['poste'] ?? '');
+                if ($poste === '' || mb_strlen($poste) > 100) {
+                    return 'Le poste est obligatoire (100 caractères maximum).';
+                }
+                $req = $this->pdo->prepare('UPDATE partenaire SET poste = ? WHERE id_utilisateur = ?');
+                $req->execute([$poste, $id]);
+            }
+        } catch (PDOException $e) {
+            // Identifiant qui n'existe pas (formulaire modifié à la main) : la clé étrangère refuse
+            error_log('Modification du profil : ' . $e->getMessage());
+            return 'Choix invalide.';
+        }
+        return '';
     }
 
     public function modifierNomPrenom(int $idUtilisateur, string $nom, string $prenom): void
