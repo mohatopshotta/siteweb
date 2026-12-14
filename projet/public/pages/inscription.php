@@ -110,6 +110,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             ];
             if (in_array('', $infos_entreprise, true)) {
                 $erreurs[] = "Les informations de la nouvelle entreprise sont incomplètes.";
+            } elseif (($existante = (new EntrepriseRepository())->trouverParNom($infos_entreprise['nom'])) !== null) {
+                $erreurs[] = "L'entreprise « " . $existante . " » existe déjà : choisis-la dans la liste au lieu d'en créer une nouvelle.";
             }
             $nouvelle_entreprise = new NewEntreprise($infos_entreprise);
         } elseif (!ctype_digit($id_entreprise)) {
@@ -255,7 +257,8 @@ $entreprises = (new EntrepriseRepository())->listerTous();
         <label>Poste occupé</label>
         <input type="text" name="poste" value="<?= htmlspecialchars($_POST['poste'] ?? '') ?>"><br>
 
-        <label>Entreprise</label>
+        <label for="recherche-entreprise">Entreprise</label>
+        <input type="search" id="recherche-entreprise" placeholder="Rechercher ton entreprise…" autocomplete="off"><br>
         <select name="id_entreprise" onchange="afficherNouvelleEntreprise(this)">
             <option value="">-- choisir --</option>
             <?php foreach ($entreprises as $ent): ?>
@@ -311,6 +314,26 @@ $entreprises = (new EntrepriseRepository())->listerTous();
         document.getElementById('champs-nouvelle-entreprise').style.display =
             select.value === 'nouveau' ? 'block' : 'none';
     }
+
+    // Barre de recherche des entreprises : on cache les entreprises qui ne correspondent pas au texte tapé
+    // (sans tenir compte des accents ni des majuscules). « -- choisir -- » et « + Nouvelle entreprise » restent toujours visibles.
+    (function () {
+        const champ = document.getElementById('recherche-entreprise');
+        const select = document.querySelector('select[name="id_entreprise"]');
+        if (!champ || !select) { return; }
+        const norm = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+        champ.addEventListener('input', function () {
+            const texte = norm(champ.value.trim());
+            Array.from(select.options).forEach(function (option) {
+                const fixe = option.value === '' || option.value === 'nouveau';
+                const visible = fixe || norm(option.text).includes(texte);
+                option.hidden = !visible;
+                option.disabled = !visible;
+            });
+            const courante = select.options[select.selectedIndex];
+            if (courante && courante.disabled) { select.value = ''; afficherNouvelleEntreprise(select); }
+        });
+    })();
 
     // Après une erreur, la page se recharge : on réaffiche le bloc du rôle choisi
     afficherChamps();
