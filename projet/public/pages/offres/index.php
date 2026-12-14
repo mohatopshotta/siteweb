@@ -5,6 +5,7 @@ require_once __DIR__ . '/../../includes/config.php';
 Session::exigerConnexion('../../');
 
 $racine = '../../';
+$message = Session::consommerFlash();
 
 $offreRepository = new OffreRepository();
 
@@ -31,6 +32,10 @@ if (Session::aLeRole(['partenaire'])) {
 <?php require __DIR__ . '/../../includes/header.php'; ?>
 
 <div class="container">
+
+    <?php if ($message): ?>
+        <p class="message-succes"><?= htmlspecialchars($message) ?></p>
+    <?php endif; ?>
 
     <header class="entete">
         <h1>Découvrez toutes nos offres !</h1>
