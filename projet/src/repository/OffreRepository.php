@@ -102,6 +102,31 @@ class OffreRepository extends Repository
         return $req->rowCount() > 0;
     }
 
+    /** Modifie une offre. Seul son auteur peut le faire (la condition est dans la requête). */
+    public function modifier(NewOffre $offre, int $idAuteur): void
+    {
+        $req = $this->pdo->prepare(
+            'UPDATE offre SET titre = ?, description = ?, missions = ?, salaire = ?, type_offre = ?
+             WHERE id_offre = ? AND id_auteur = ?'
+        );
+        $req->execute([
+            $offre->getTitre(),
+            $offre->getDescription(),
+            $offre->getMissions(),
+            $offre->getSalaire(),
+            $offre->getTypeOffre(),
+            $offre->getIdOffre(),
+            $idAuteur,
+        ]);
+    }
+
+    /** Supprime une offre de son auteur. Les candidatures liées sont supprimées avec (ON DELETE CASCADE). */
+    public function supprimerParAuteur(int $idOffre, int $idAuteur): void
+    {
+        $req = $this->pdo->prepare('DELETE FROM offre WHERE id_offre = ? AND id_auteur = ?');
+        $req->execute([$idOffre, $idAuteur]);
+    }
+
     public function changerEtat(int $idOffre, string $etat, int $idAuteur): void
     {
         if (!in_array($etat, [NewOffre::OUVERT, NewOffre::CLOTURE], true)) {

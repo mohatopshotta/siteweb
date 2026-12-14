@@ -26,7 +26,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $action      = $_POST['action'] ?? '';
     $id_candidat = (int)($_POST['id_candidat'] ?? 0);
 
-    if ($action === 'cloturer') {
+    if ($action === 'supprimer') {
+        $offreManager->supprimerParAuteur($id_offre, $id_utilisateur);
+        Session::flash('Offre supprimée.');
+        Session::rediriger('index.php');
+    } elseif ($action === 'cloturer') {
         $offreManager->changerEtat($id_offre, NewOffre::CLOTURE, $id_utilisateur);
     } elseif ($action === 'rouvrir') {
         $offreManager->changerEtat($id_offre, NewOffre::OUVERT, $id_utilisateur);
@@ -40,6 +44,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 $candidats = $candidatureManager->listerParOffre($id_offre);
+$message  = Session::consommerFlash();
 ?>
 <!DOCTYPE html>
 <html lang="fr">
@@ -67,7 +72,14 @@ $candidats = $candidatureManager->listerParOffre($id_offre);
     <?php else: ?>
         <button type="submit" name="action" value="rouvrir">Rouvrir l'offre</button>
     <?php endif; ?>
+    <a class="bouton" href="modifier.php?id=<?= $id_offre ?>">Modifier l'offre</a>
+    <button type="submit" name="action" value="supprimer"
+            onclick="return confirm('Supprimer définitivement cette offre et toutes ses candidatures ?');">Supprimer l'offre</button>
 </form>
+
+<?php if ($message): ?>
+    <p class="message-succes"><?= htmlspecialchars($message) ?></p>
+<?php endif; ?>
 
 <h2>Candidatures (<?= count($candidats) ?>)</h2>
 
