@@ -42,6 +42,7 @@ $courant = function (string $chemin) use ($pageActuelle): string {
     <?php endif; ?>
 
     <?php if ($connecte): ?>
+        <span class="badge-role"><?= ['etudiant' => 'Étudiant', 'medecin' => 'Médecin', 'partenaire' => 'Partenaire', 'gestionnaire' => 'Administrateur'][$role] ?? 'Connecté' ?></span>
         <a href="<?= $racine ?>pages/deconnexion.php">Déconnexion</a>
     <?php else: ?>
         <a href="<?= $racine ?>pages/connexion.php"<?= $courant('pages/connexion.php') ?>>Connexion</a>

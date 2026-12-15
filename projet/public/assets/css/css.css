@@ -859,3 +859,12 @@ body > footer a { color: var(--encre-douce); }
     display: flex; align-items: center; justify-content: space-between; gap: 1rem;
     padding: 0.6rem 0.9rem; background: var(--blanc); border: 1px solid var(--ligne); border-radius: var(--rayon);
 }
+/* Badge du type de compte connecté (Étudiant, Médecin, Partenaire, Administrateur) */
+.menu .badge-role {
+    background: var(--celadon);
+    color: var(--vert);
+    font-weight: 700;
+    font-size: 0.85rem;
+    padding: 0.3rem 0.7rem;
+    border-radius: 999px;
+}
