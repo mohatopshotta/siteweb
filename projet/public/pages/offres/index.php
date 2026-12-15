@@ -48,7 +48,7 @@ if (Session::aLeRole(['partenaire'])) {
     </header>
 
     <?php if (Session::aLeRole(['etudiant', 'medecin'])): ?>
-        <p><a href="mes_candidatures.php" class="btn">Mes candidatures</a></p>
+        <p><a href="mes_candidatures.php" class="btn">Mes candidatures et inscriptions</a></p>
     <?php endif; ?>
 
     <?php if (Session::aLeRole(['partenaire'])): ?>
