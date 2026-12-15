@@ -1,6 +1,6 @@
 <?php
 // ============================================================
-// src/Core/InfosSite.php
+//  src/modele/InfosSite.php
 // Informations légales du site, utilisées par les pages RGPD
 // (mentions légales + politique de confidentialité).
 // On modifie une info ici : elle change sur toutes les pages.

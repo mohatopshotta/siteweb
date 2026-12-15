@@ -286,7 +286,7 @@ $entreprises = (new EntrepriseRepository())->listerTous();
         <label>
             <input type="checkbox" name="consentement" value="1" required
                 <?= !empty($_POST['consentement']) ? 'checked' : '' ?>>
-            J'accepte la <a href="politique_confidentialite.php" target="_blank">politique de confidentialité</a>
+            J'accepte que mes données (identité, email, mot de passe haché, CV le cas échéant) soient traitées pour utiliser le site. Détails et droits dans la <a href="politique_confidentialite.php" target="_blank">politique de confidentialité</a>.
         </label>
     </p>
 
