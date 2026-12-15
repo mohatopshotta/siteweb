@@ -1,6 +1,6 @@
 <?php
 // ============================================================
-// src/Core/InfosSite.php
+//  src/modele/InfosSite.php
 // Informations légales du site, utilisées par les pages RGPD
 // (mentions légales + politique de confidentialité).
 // On modifie une info ici : elle change sur toutes les pages.
@@ -13,18 +13,18 @@ class InfosSite
     public const NOM_SITE    = 'HSP';
     public const EDITEUR     = 'Groupe hospitalier GDH';
     public const ETABLISSEMENT = 'Hôpital Sud Paris (HSP)';
-    public const ADRESSE     = '[adresse du siège]';
-    public const TELEPHONE   = '[numéro]';
-    public const EMAIL       = '[adresse email de contact]';
-    public const DIRECTEUR_PUBLICATION = '[Nom et fonction du directeur de la publication]';
+    public const ADRESSE     = 'Projet scolaire BTS SIO (adresse fictive)';
+    public const TELEPHONE   = '01 00 00 00 00 (numéro fictif)';
+    public const EMAIL       = 'contact@hsp-projet.fr (adresse fictive)';
+    public const DIRECTEUR_PUBLICATION = 'Responsable du projet, groupe BTS SIO SLAM';
 
     // ---------- Hébergeur ----------
-    public const HEBERGEUR_NOM       = "[Nom de l'hébergeur]";
-    public const HEBERGEUR_ADRESSE   = "[Adresse de l'hébergeur]";
-    public const HEBERGEUR_TELEPHONE = "[Téléphone de l'hébergeur]";
+    public const HEBERGEUR_NOM       = "Hébergement local (WampServer)";
+    public const HEBERGEUR_ADRESSE   = "Poste de développement du lycée (projet scolaire)";
+    public const HEBERGEUR_TELEPHONE = "Non applicable (hébergement local)";
 
     // ---------- RGPD ----------
-    public const EMAIL_DPO = '[adresse email du DPO ou du responsable]';
+    public const EMAIL_DPO = 'dpo@hsp-projet.fr (adresse fictive)';
     public const ANNEES_CONSERVATION_INACTIF = 3; // à valider par le groupe
     public const DELAI_REPONSE = 'un mois';
 
